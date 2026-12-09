@@ -81,7 +81,7 @@ async function handleCase(board, request, response, url, id, action) {
       'Content-Disposition': 'attachment; filename="' + id + '-v' + report.decision.caseRev + '.json"',
     });
   }
-  if (!['annotate', 'claim', 'decide', 'reopen'].includes(action)) throw absent('route', '未知入口');
+  if (!['annotate', 'claim', 'decide', 'reopen', 'dispute', 'supplement'].includes(action)) throw absent('route', '未知入口');
   check(request, response, 'POST');
   const input = await body(request);
   return json(response, 200, board.submit(input.actor, action, id, input));

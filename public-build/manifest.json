@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "releases": {
+    "split": [
+      {
+        "file": "queue.js",
+        "entry": true,
+        "source": "queue.js",
+        "sha": "acf9d49d0dbe94272d549bbbb5e33f2585525214985c503b3c49527617aff369",
+        "size": 3681
+      },
+      {
+        "file": "queue-rows-29924bb2.js",
+        "entry": false,
+        "source": "queue-rows.js",
+        "sha": "2b0eaf6b62ac5e2fde8c6a18e95841772be72c60de80c6870a0343817209f278",
+        "size": 1072
+      },
+      {
+        "file": "history-view-68e9b13f.js",
+        "entry": false,
+        "source": "history-view.js",
+        "sha": "5c5071b2553186f2d585182d9fb6e8ca1c954621095963860c2c6babc01340b3",
+        "size": 3819
+      },
+      {
+        "file": "intake-view-84a416ac.js",
+        "entry": false,
+        "source": "intake-view.js",
+        "sha": "0459103fead32571a5a811a121c69b5885420109b87adb9d8718b0e5f3bc44e6",
+        "size": 2910
+      },
+      {
+        "file": "case-view-341f6685.js",
+        "entry": false,
+        "source": "case-view.js",
+        "sha": "e67c655147d74a2465e855dafc1960fbeb113882624ba5d6735a5c1a547ff91d",
+        "size": 14648
+      },
+      {
+        "file": "controls-8c21c4b4.js",
+        "entry": false,
+        "source": null,
+        "sha": "93ffa38fb73791bd57fef3c51dc4aeb7a3342498662c1f377832ede876f4bcf4",
+        "size": 2387
+      },
+      {
+        "file": "dispute-history-36f153b4.js",
+        "entry": false,
+        "source": "dispute-history.js",
+        "sha": "d5b02414c5572cdec866ab0251c26ecfee574d9f61e77eb0ab7efaedf50b2cd4",
+        "size": 4569
+      },
+      {
+        "file": "compare-view-6bfc9171.js",
+        "entry": false,
+        "source": "compare-view.js",
+        "sha": "d0388b5f68d375d9ee521706119debe9ad59a84601854c112356cd47e0005a71",
+        "size": 2791
+      }
+    ],
+    "full": [
+      {
+        "file": "queue.js",
+        "entry": true,
+        "source": "queue.js",
+        "sha": "9beb2c522b51e87b89b95dbae1bba45098c4679827de64502dbbe8c7406ab53e",
+        "size": 35608
+      }
+    ]
+  }
+}

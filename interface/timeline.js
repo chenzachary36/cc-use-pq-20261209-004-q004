@@ -50,7 +50,22 @@ function rowFor(caption, chosen, context, state) {
     actions(label('纳入证据', check), toggle, showNeighbors), history, neighbors);
 }
 
-export async function buildTimeline(context, record, update, canEdit) {
+export function focusCitation(root, id) {
+  const check = root.querySelector('[type=checkbox][aria-label="选择 ' + id + '"]');
+  const row = check?.closest('li.caption-row');
+  if (!row) return false;
+  for (const other of root.querySelectorAll('li.caption-row.focused')) {
+    if (other !== row) other.classList.remove('focused');
+  }
+  row.classList.add('focused');
+  if (!row.querySelector('.focus-tag')) {
+    row.querySelector('.caption-label')?.append(el('span', { class: 'focus-tag' }, '争议起点'));
+  }
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  return true;
+}
+
+export async function buildTimeline(context, record, update, canEdit, anchor = null) {
   const chosen = new Map(record.evidence.map(item => [item.id, { id: item.id, rev: item.rev }]));
   const root = el('section', { class: 'timeline', 'aria-label': '转录时间线' });
   const list = el('ol', { class: 'captions' });
@@ -115,6 +130,9 @@ export async function buildTimeline(context, record, update, canEdit) {
 
   showSelected();
   root.append(el('h2', {}, '转录时间线'), actions(label('起点（秒）', jump), filter), status, selected, list, more);
-  await fill(null, 0);
+  if (anchor) jump.value = String(anchor.start / 1000);
+  await fill(null, anchor ? anchor.start : 0);
+  root.focusAnchor = () => anchor ? focusCitation(root, anchor.id) : false;
+  if (anchor) focusCitation(root, anchor.id);
   return root;
 }

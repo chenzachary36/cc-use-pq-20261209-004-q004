@@ -1,7 +1,22 @@
 import { actions, button, controls, details, el, label, marked, note, select, version } from './controls.js';
 import { buildTimeline } from './timeline.js';
+import { supplementPanel } from './supplement-panel.js';
 
 const pathOf = id => '/api/cases/' + id;
+
+function disputeBanner(dispute, timeline) {
+  const scope = el('article', { class: 'caption' },
+    el('div', { class: 'caption-label' }, dispute.citation.id + ' · ' + version(dispute.citation.rev) +
+      ' · ' + (dispute.citation.start / 1000).toFixed(3) + '–' + (dispute.citation.end / 1000).toFixed(3) + ' 秒'),
+    el('p', {}, dispute.citation.text));
+  return el('section', { class: 'paper dispute-banner', 'aria-label': '争议复核范围' },
+    el('h2', {}, '争议复核进行中 · ' + dispute.id + ' · 仅针对凭证 ' + version(dispute.decisionRev) + ' 的一处引证'),
+    note('审核员按下列争议引证开始复核；争议范围外的原决定引证继续有效，办结时须原样保留。'),
+    scope,
+    note('申请人争议理由：' + dispute.reason),
+    actions(button('定位争议引证', () => timeline.focusAnchor?.())),
+  );
+}
 
 function setupForm(context) {
   const catalog = context.catalog;
@@ -46,7 +61,7 @@ function evidenceCards(record) {
     if (stale) block.append(note('此证据已更新至 ' + version(stale.current), 'alert'));
     return block;
   });
-  return el('section', { class: 'paper' }, el('h2', {}, '当前证据'),
+  return el('section', { class: 'paper evidence-paper' }, el('h2', {}, '当前证据'),
     articles.length ? articles : note('尚未选择证据'));
 }
 
@@ -63,14 +78,16 @@ async function showRecord(context) {
     await context.write(pathOf(record.id) + '/annotate', { base: record.rev, choice: choices.used }, token);
     if (context.active()) await context.open('case', record.id);
   }, output);
+  const activeDispute = (record.disputes ?? []).find(item => item.status === 'open') ?? null;
   const timeline = await buildTimeline(context, record, selected => {
     choices.used = selected;
     submit.renew();
-  }, canEdit);
+  }, canEdit, activeDispute ? { id: activeDispute.citation.id, start: activeDispute.citation.start } : null);
   if (!context.active()) return;
   const operations = [];
   if (canEdit) {
     operations.push(actions(submit.action), output, actionForm(context, record, 'decide', '确认处置', '处置说明'));
+    operations.push(supplementPanel(context, record));
   } else if (isOpen) {
     operations.push(actionForm(context, record, 'claim', '接手案卷', '交接说明'));
   } else if (isOwner) {
@@ -81,6 +98,7 @@ async function showRecord(context) {
     actions(button('返回队列', () => context.open('queue')), button('处置历史', () => context.open('archive', record.id)),
       button('刷新案卷', () => context.open('case', record.id))),
     note(isOpen ? '待复核' : '已结案'), note(record.note),
+    activeDispute ? disputeBanner(activeDispute, timeline) : null,
     el('div', { class: 'work-grid' }, timeline, el('aside', {}, evidenceCards(record), operations)),
   );
 }

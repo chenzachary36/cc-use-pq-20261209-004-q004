@@ -22,19 +22,6 @@ export async function json(path, signal, payload) {
   return value;
 }
 
-function row(item) {
-  const tr = document.createElement('tr');
-  const cells = [null, item.program.title, item.topic.label, item.priority === 'urgent' ? '加急' : '常规',
-    item.phase === 'closed' ? '已结案' : '待复核', item.staleCount ? item.staleCount + ' 项待重核' : item.evidenceCount + ' 项'];
-  for (const value of cells) tr.insertCell().textContent = value;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.dataset.case = item.id;
-  button.textContent = item.id;
-  tr.cells[0].append(button);
-  return tr;
-}
-
 async function refresh(signal) {
   const params = new URLSearchParams(location.search);
   params.delete('delivery');
@@ -42,12 +29,9 @@ async function refresh(signal) {
   params.set('phase', phase.value);
   const { items } = await json('/api/cases?' + params, signal);
   if (signal.aborted) return;
-  tbody.replaceChildren(...items.map(row));
-  if (!items.length) {
-    const info = tbody.insertRow().insertCell();
-    info.colSpan = 6;
-    info.textContent = '当前条件下没有案卷';
-  }
+  const { renderQueue } = await import('./queue-rows.js');
+  if (signal.aborted) return;
+  renderQueue(tbody, items);
   dirty = false;
 }
 

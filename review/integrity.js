@@ -39,6 +39,37 @@ function verifyEvidence(index, record, evidence, label) {
   }
 }
 
+function verifyDisputes(record) {
+  const disputes = record.disputes ?? [];
+  const supplements = record.supplements ?? [];
+  insist(Array.isArray(disputes), '争议记录格式');
+  insist(Array.isArray(supplements), '补证记录格式');
+  for (const dispute of disputes) {
+    insist(/^DIS\d+$/.test(dispute.id) && idOf(staff, dispute.by) && time(dispute.at) &&
+      ['open', 'resolved'].includes(dispute.status), '争议登记身份或状态非法');
+    const decision = record.decisions.find(item => item.caseRev === dispute.decisionRev);
+    insist(decision && decision.evidence.some(marker =>
+      marker.id === dispute.citation?.id && marker.rev === dispute.citation?.rev &&
+      marker.text === dispute.citation?.text && marker.start === dispute.citation?.start &&
+      marker.end === dispute.citation?.end), '争议引证与原凭证不一致');
+    insist(typeof dispute.reason === 'string' && dispute.reason.trim().length > 0, '争议理由缺失');
+    if (dispute.status === 'resolved') {
+      const resolved = record.decisions.find(item => item.caseRev === dispute.resolvedDecisionRev);
+      insist(resolved?.disputeResolution?.disputeId === dispute.id, '争议办结凭证缺失');
+    }
+  }
+  const openCount = disputes.filter(item => item.status === 'open').length;
+  insist(openCount <= 1, '同一案卷不能有多个进行中的争议');
+  for (const supplement of supplements) {
+    insist(/^S\d+$/.test(supplement.id) && idOf(staff, supplement.by) && time(supplement.at) &&
+      typeof supplement.text === 'string' && supplement.text.trim().length > 0 &&
+      ['current', 'previous'].includes(supplement.classification) &&
+      typeof supplement.usableForCurrent === 'boolean' &&
+      supplement.usableForCurrent === (supplement.classification === 'current'), '补证记录辨别结果非法');
+    insist(/^(decision|dispute)-[A-Za-z0-9-]{1,40}$/.test(supplement.round), '补证轮次标识非法');
+  }
+}
+
 function verifyCase(record, index, nextCase) {
   insist(/^R[1-9]\d*$/.test(record.id) && Number(record.id.slice(1)) < nextCase &&
     idOf(programs, record.program) && idOf(topics, record.topic) && idOf(staff, record.owner), '案卷身份不完整');
@@ -46,6 +77,7 @@ function verifyCase(record, index, nextCase) {
     record.events.length === record.rev && record.events[0].type === 'open' &&
     Array.isArray(record.decisions), '案卷版本不连贯');
   verifyEvidence(index, record, record.evidence, '当前证据无法找回');
+  verifyDisputes(record);
   let phase = 'open';
   let decisionIndex = 0;
   for (const [i, event] of record.events.entries()) {
@@ -56,6 +88,7 @@ function verifyCase(record, index, nextCase) {
         break;
       case 'claim':
       case 'annotate':
+      case 'supplement':
         insist(phase === 'open', '已结案案卷被直接改写');
         break;
       case 'decide': {
@@ -64,11 +97,23 @@ function verifyCase(record, index, nextCase) {
           idOf(outcomes, decision.outcome) && decision.by === event.by &&
           typeof decision.reason === 'string', '历史结论与办理事件不符');
         verifyEvidence(index, record, decision.evidence, '历史结论证据被改写');
+        if (decision.disputeResolution) {
+          const resolution = decision.disputeResolution;
+          const contested = record.decisions.find(item => item.caseRev === resolution.contestedDecisionRev);
+          insist(resolution.disputeId && contested &&
+            contested.evidence.some(marker => marker.id === resolution.citation && marker.rev === resolution.from?.rev) &&
+            resolution.to?.id === resolution.citation && Array.isArray(resolution.retained),
+            '争议调整记录不完整');
+        }
         phase = 'closed';
         break;
       }
       case 'reopen':
         insist(phase === 'closed', '重复打开案卷');
+        phase = 'open';
+        break;
+      case 'dispute':
+        insist(phase === 'closed', '争议只能针对已结案的正式凭证登记');
         phase = 'open';
         break;
       default:
